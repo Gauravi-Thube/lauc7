@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matrix Calculator</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      height: 100%;
+      overflow: auto;
+    }
+
+    .app-wrapper {
+      min-height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 768px) {
+      .app-wrapper {
+        flex-direction: row;
+      }
+    }
+
+    .sidebar {
+      padding: 2.5rem 2rem;
+      border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+      box-shadow: 0 4px 6px rgba(139, 92, 246, 0.1);
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    }
+
+    @media (min-width: 768px) {
+      .sidebar {
+        width: 350px;
+        border-right: 2px solid rgba(139, 92, 246, 0.3);
+        border-bottom: none;
+      }
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 2rem 1.5rem;
+      overflow-x: auto;
+    }
+
+    .header {
+      margin-bottom: 2.5rem;
+    }
+
+    .title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 1.125rem;
+      opacity: 0.65;
+      font-weight: 400;
+    }
+
+    .section-title {
+      font-size: 1.375rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .size-selector {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .size-button {
+      flex: 1;
+      padding: 1rem 1.25rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 0.75rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: transparent;
+    }
+
+    .size-button:hover {
+      border-color: #cbd5e0;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .size-button.active {
+      border-color: #8b5cf6;
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      color: white;
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4), 0 0 20px rgba(139, 92, 246, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .matrix-container {
+      display: inline-block;
+      padding: 2rem;
+      border: 2px solid rgba(139, 92, 246, 0.3);
+      border-radius: 1rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.2), 0 0 30px rgba(139, 92, 246, 0.1);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%);
+    }
+
+    .matrix-bracket {
+      position: relative;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .matrix-bracket.size-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .matrix-bracket.size-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .matrix-bracket::before,
+    .matrix-bracket::after {
+      content: '';
+      position: absolute;
+      top: -8px;
+      bottom: -8px;
+      width: 8px;
+      border-style: solid;
+      border-color: #8b5cf6;
+    }
+
+    .matrix-bracket::before {
+      left: -12px;
+      border-width: 2px 0 2px 2px;
+    }
+
+    .matrix-bracket::after {
+      right: -12px;
+      border-width: 2px 2px 2px 0;
+    }
+
+    .matrix-input {
+      width: 80px;
+      padding: 0.875rem;
+      border: 2px solid rgba(139, 92, 246, 0.4);
+      border-radius: 0.625rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.3s;
+      background: #1e293b;
+      color: #f1f5f9;
+    }
+
+    .matrix-input:hover {
+      border-color: rgba(139, 92, 246, 0.6);
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.2), 0 0 15px rgba(139, 92, 246, 0.15);
+    }
+
+    .matrix-input:focus {
+      outline: none;
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2), 0 2px 12px rgba(139, 92, 246, 0.3), 0 0 20px rgba(139, 92, 246, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .calculate-button {
+      padding: 1rem 2.5rem;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 1.125rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-block;
+      background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4), 0 0 30px rgba(139, 92, 246, 0.2);
+      position: relative;
+      overflow: hidden;
+      color: white;
+    }
+
+    .calculate-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .calculate-button:hover::before {
+      left: 100%;
+    }
+
+    .calculate-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.3);
+      background: linear-gradient(135deg, #7c3aed 0%, #0891b2 100%);
+    }
+
+    .calculate-button:active {
+      transform: translateY(0);
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+    }
+
+    .results {
+      margin-top: 2rem;
+    }
+
+    .result-section {
+      margin-bottom: 2rem;
+      padding: 2rem;
+      border-radius: 1rem;
+      border: 2px solid rgba(139, 92, 246, 0.3);
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.2), 0 0 30px rgba(139, 92, 246, 0.1);
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(51, 65, 85, 0.9) 100%);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s;
+    }
+
+    .result-section:hover {
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .result-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .result-title::before {
+      content: '';
+      width: 4px;
+      height: 1.5rem;
+      background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+    }
+
+    .eigenvalue {
+      margin-bottom: 1.5rem;
+    }
+
+    .eigenvalue-label {
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      font-size: 1.125rem;
+      opacity: 0.8;
+    }
+
+    .eigenvalue-value {
+      font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+      font-size: 1.25rem;
+      padding: 0.875rem 1.125rem;
+      border-radius: 0.625rem;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 15px rgba(139, 92, 246, 0.15);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      font-weight: 500;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%);
+    }
+
+    .eigenvector {
+      margin-bottom: 1rem;
+    }
+
+    .eigenvector-label {
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      font-size: 1.125rem;
+      opacity: 0.8;
+    }
+
+    .vector-display {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem 1.25rem;
+      border-radius: 0.625rem;
+      font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+      position: relative;
+      margin-left: 16px;
+      font-size: 1.125rem;
+      font-weight: 500;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 15px rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(139, 92, 246, 0.05) 100%);
+    }
+
+    .vector-display::before,
+    .vector-display::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 6px;
+      border-style: solid;
+      border-color: #06b6d4;
+    }
+
+    .vector-display::before {
+      left: -10px;
+      border-width: 2px 0 2px 2px;
+    }
+
+    .vector-display::after {
+      right: -10px;
+      border-width: 2px 2px 2px 0;
+    }
+
+    .error-message {
+      padding: 1rem;
+      border-radius: 0.5rem;
+      border: 2px solid #fca5a5;
+      background-color: #fef2f2;
+      color: #991b1b;
+      margin-top: 1rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @keyframes gradient-shift {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #0f172a 50%, #1e293b 75%, #0f172a 100%);
+      background-size: 400% 400%;
+      animation: gradient-shift 15s ease infinite;
+      z-index: -1;
+      opacity: 0.8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before {
+        animation: none;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="app-wrapper">
+   <aside class="sidebar">
+    <h2 class="section-title">Matrix Size</h2>
+    <div class="size-selector"><button class="size-button active" data-size="2">2×2</button> <button class="size-button" data-size="3">3×3</button>
+    </div>
+    <div id="matrixInputSection">
+     <h3 class="section-title">Enter Matrix</h3>
+     <div class="matrix-container">
+      <div id="matrixGrid" class="matrix-bracket size-2"></div>
+     </div>
+    </div>
+   </aside>
+   <main class="main-content">
+    <header class="header">
+     <h1 class="title" id="pageTitle">Matrix Calculator</h1>
+     <p class="subtitle" id="pageSubtitle">Eigenvalue &amp; Eigenvector Calculator</p>
+    </header>
+    <div style="margin-bottom: 2rem;"><button class="calculate-button" id="calculateBtn">Calculate</button>
+    </div>
+    <div id="results" class="results hidden">
+     <div class="result-section">
+      <h2 class="result-title">Eigenvalues</h2>
+      <div id="eigenvaluesDisplay"></div>
+     </div>
+     <div class="result-section">
+      <h2 class="result-title">Eigenvectors</h2>
+      <div id="eigenvectorsDisplay"></div>
+     </div>
+    </div>
+    <div id="errorDisplay" class="error-message hidden"></div>
+   </main>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: "#0f172a",
+      surface_color: "#1e293b",
+      text_color: "#f1f5f9",
+      primary_action_color: "#8b5cf6",
+      secondary_action_color: "#06b6d4",
+      page_title: "Matrix Calculator",
+      subtitle: "Eigenvalue & Eigenvector Calculator",
+      calculate_button_text: "Calculate"
+    };
+
+    let currentSize = 2;
+
+    function createMatrixInputs(size) {
+      const grid = document.getElementById('matrixGrid');
+      grid.innerHTML = '';
+      grid.className = `matrix-bracket size-${size}`;
+
+      for (let i = 0; i < size * size; i++) {
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.step = 'any';
+        input.className = 'matrix-input';
+        input.value = '0';
+        input.setAttribute('aria-label', `Matrix element ${Math.floor(i / size) + 1},${(i % size) + 1}`);
+        grid.appendChild(input);
+      }
+    }
+
+    function getMatrixValues(size) {
+      const inputs = document.querySelectorAll('.matrix-input');
+      const matrix = [];
+      
+      for (let i = 0; i < size; i++) {
+        matrix[i] = [];
+        for (let j = 0; j < size; j++) {
+          matrix[i][j] = parseFloat(inputs[i * size + j].value) || 0;
+        }
+      }
+      
+      return matrix;
+    }
+
+    function solveQuadratic(a, b, c) {
+      const discriminant = b * b - 4 * a * c;
+      
+      if (discriminant >= 0) {
+        const sqrtDisc = Math.sqrt(discriminant);
+        return [
+          (-b + sqrtDisc) / (2 * a),
+          (-b - sqrtDisc) / (2 * a)
+        ];
+      } else {
+        const realPart = -b / (2 * a);
+        const imagPart = Math.sqrt(-discriminant) / (2 * a);
+        return [
+          { real: realPart, imag: imagPart },
+          { real: realPart, imag: -imagPart }
+        ];
+      }
+    }
+
+    function solveCubic(a, b, c, d) {
+      // Normalize coefficients
+      b /= a; c /= a; d /= a;
+      
+      // Depressed cubic: t^3 + pt + q = 0, where λ = t - b/3
+      const p = (3 * c - b * b) / 3;
+      const q = (2 * b * b * b - 9 * b * c + 27 * d) / 27;
+      
+      const discriminant = (q * q / 4) + (p * p * p / 27);
+      
+      // Three real roots (discriminant < 0) - use trigonometric method
+      if (discriminant < -1e-10) {
+        const r = Math.sqrt(-p * p * p / 27);
+        const phi = Math.acos(-q / (2 * r));
+        const cubeRootR = Math.cbrt(r);
+        
+        return [
+          2 * cubeRootR * Math.cos(phi / 3) - b / 3,
+          2 * cubeRootR * Math.cos((phi + 2 * Math.PI) / 3) - b / 3,
+          2 * cubeRootR * Math.cos((phi + 4 * Math.PI) / 3) - b / 3
+        ];
+      }
+      // Repeated roots (discriminant ≈ 0)
+      else if (Math.abs(discriminant) < 1e-10) {
+        if (Math.abs(p) < 1e-10) {
+          // Triple root
+          return [-b / 3, -b / 3, -b / 3];
+        } else {
+          // Double root
+          const u = Math.cbrt(-q / 2);
+          return [
+            2 * u - b / 3,
+            -u - b / 3,
+            -u - b / 3
+          ];
+        }
+      }
+      // One real root, two complex (discriminant > 0)
+      else {
+        const sqrtDisc = Math.sqrt(discriminant);
+        const u = Math.cbrt(-q / 2 + sqrtDisc);
+        const v = Math.cbrt(-q / 2 - sqrtDisc);
+        const realRoot = u + v - b / 3;
+        
+        // Calculate complex roots
+        const realPart = -(u + v) / 2 - b / 3;
+        const imagPart = Math.sqrt(3) / 2 * (u - v);
+        
+        return [
+          realRoot,
+          { real: realPart, imag: imagPart },
+          { real: realPart, imag: -imagPart }
+        ];
+      }
+    }
+
+    function getEigenvalues2x2(matrix) {
+      const a = matrix[0][0];
+      const b = matrix[0][1];
+      const c = matrix[1][0];
+      const d = matrix[1][1];
+      
+      const trace = a + d;
+      const det = a * d - b * c;
+      
+      return solveQuadratic(1, -trace, det);
+    }
+
+    function getEigenvalues3x3(matrix) {
+      const a = matrix[0][0], b = matrix[0][1], c = matrix[0][2];
+      const d = matrix[1][0], e = matrix[1][1], f = matrix[1][2];
+      const g = matrix[2][0], h = matrix[2][1], i = matrix[2][2];
+      
+      // Characteristic polynomial: det(A - λI) = 0
+      // -λ³ + (trace)λ² - (sum of principal minors)   + det(A) = 0
+      const trace = a + e + i;
+      const sumMinors = (a*e - b*d) + (a*i - c*g) + (e*i - f*h);
+      const det = a*(e*i - f*h) - b*(d*i - f*g) + c*(d*h - e*g);
+      
+      // Convert to standard form: λ³ + p₁λ² + p₂λ + p₃ = 0
+      return solveCubic(1, -trace, sumMinors, -det);
+    }
+
+    function getEigenvector2x2(matrix, eigenvalue) {
+      // Create (A - λI) matrix
+      const a = matrix[0][0] - eigenvalue;
+      const b = matrix[0][1];
+      const c = matrix[1][0];
+      const d = matrix[1][1] - eigenvalue;
+      
+      let x, y;
+      
+      // From equation (A - λI)v = 0, we have:
+      // a*x + b*y = 0  (row 1)
+      // c*x + d*y = 0  (row 2)
+      
+      // Choose the row with larger magnitude for numerical stability
+      const row1Mag = Math.sqrt(a*a + b*b);
+      const row2Mag = Math.sqrt(c*c + d*d);
+      
+      if (row1Mag > row2Mag && Math.abs(b) > 1e-10) {
+        // Use row 1: a*x + b*y = 0, so x = -b*t, y = a*t (set t=1)
+        x = -b;
+        y = a;
+      } else if (Math.abs(d) > 1e-10) {
+        // Use row 2: c*x + d*y = 0, so x = -d*t, y = c*t (set t=1)
+        x = -d;
+        y = c;
+      } else if (Math.abs(b) > 1e-10) {
+        // Fallback to row 1
+        x = -b;
+        y = a;
+      } else if (Math.abs(c) > 1e-10) {
+        // Use row 2 alternative: x = 1, y = -c/d (but d is small, so use x = -d, y = c)
+        x = 1;
+        y = 0;
+      } else {
+        // Default
+        x = 1;
+        y = 0;
+      }
+      
+      // Don't normalize - keep as integer-friendly values
+      return [x, y];
+    }
+
+    function getEigenvector3x3(matrix, eigenvalue) {
+      // Create (A - λI) matrix
+      const A = [
+        [matrix[0][0] - eigenvalue, matrix[0][1], matrix[0][2]],
+        [matrix[1][0], matrix[1][1] - eigenvalue, matrix[1][2]],
+        [matrix[2][0], matrix[2][1], matrix[2][2] - eigenvalue]
+      ];
+      
+      // We need to find vector v such that (A - λI)v = 0
+      // This means the null space of (A - λI)
+      
+      // Try different approaches to find eigenvector
+      let v = null;
+      
+      // Method 1: Use cross product of any two rows
+      for (let i = 0; i < 3 && !v; i++) {
+        for (let j = i + 1; j < 3 && !v; j++) {
+          const r1 = A[i];
+          const r2 = A[j];
+          
+          // Cross product gives vector perpendicular to both rows
+          const cross = [
+            r1[1] * r2[2] - r1[2] * r2[1],
+            r1[2] * r2[0] - r1[0] * r2[2],
+            r1[0] * r2[1] - r1[1] * r2[0]
+          ];
+          
+          const mag = Math.sqrt(cross[0]*cross[0] + cross[1]*cross[1] + cross[2]*cross[2]);
+          
+          if (mag > 1e-8) {
+            // Verify this eigenvector
+            const result = [
+              A[0][0] * cross[0] + A[0][1] * cross[1] + A[0][2] * cross[2],
+              A[1][0] * cross[0] + A[1][1] * cross[1] + A[1][2] * cross[2],
+              A[2][0] * cross[0] + A[2][1] * cross[1] + A[2][2] * cross[2]
+            ];
+            const error = Math.sqrt(result[0]*result[0] + result[1]*result[1] + result[2]*result[2]);
+            
+            if (error < 0.1) {
+              v = cross;
+            }
+          }
+        }
+      }
+      
+      // Method 2: Set one variable to 1, solve 2x2 system
+      if (!v) {
+        const attempts = [
+          // Set z = 1
+          () => {
+            const det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+            if (Math.abs(det) > 1e-8) {
+              return [
+                (-A[0][2] * A[1][1] + A[0][1] * A[1][2]) / det,
+                (-A[0][0] * A[1][2] + A[0][2] * A[1][0]) / det,
+                1
+              ];
+            }
+            return null;
+          },
+          // Set y = 1
+          () => {
+            const det = A[0][0] * A[1][2] - A[0][2] * A[1][0];
+            if (Math.abs(det) > 1e-8) {
+              return [
+                (-A[0][1] * A[1][2] + A[0][2] * A[1][1]) / det,
+                1,
+                (-A[0][0] * A[1][1] + A[0][1] * A[1][0]) / det
+              ];
+            }
+            return null;
+          },
+          // Set x = 1
+          () => {
+            const det = A[0][1] * A[1][2] - A[0][2] * A[1][1];
+            if (Math.abs(det) > 1e-8) {
+              return [
+                1,
+                (-A[0][0] * A[1][2] + A[0][2] * A[1][0]) / det,
+                (-A[0][1] * A[1][0] + A[0][0] * A[1][1]) / det
+              ];
+            }
+            return null;
+          }
+        ];
+        
+        for (const attempt of attempts) {
+          const candidate = attempt();
+          if (candidate) {
+            const result = [
+              A[0][0] * candidate[0] + A[0][1] * candidate[1] + A[0][2] * candidate[2],
+              A[1][0] * candidate[0] + A[1][1] * candidate[1] + A[1][2] * candidate[2],
+              A[2][0] * candidate[0] + A[2][1] * candidate[1] + A[2][2] * candidate[2]
+            ];
+            const error = Math.sqrt(result[0]*result[0] + result[1]*result[1] + result[2]*result[2]);
+            
+            if (error < 0.1) {
+              v = candidate;
+              break;
+            }
+          }
+        }
+      }
+      
+      // Fallback
+      if (!v) {
+        v = [1, 0, 0];
+      }
+      
+      // Don't normalize - keep as integer-friendly values
+      return v;
+    }
+
+    function simplifyToInteger(value, tolerance = 1e-6) {
+      // Try to find a simple integer ratio
+      for (let denom = 1; denom <= 100; denom++) {
+        const num = Math.round(value * denom);
+        if (Math.abs(value - num / denom) < tolerance) {
+          return { num: num, denom: denom };
+        }
+      }
+      return { num: value, denom: 1 };
+    }
+
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b !== 0) {
+        const temp = b;
+        b = a % b;
+        a = temp;
+      }
+      return a;
+    }
+
+    function formatNumber(num) {
+      if (typeof num === 'object' && num.real !== undefined) {
+        const real = Math.abs(num.real) < 1e-10 ? 0 : num.real;
+        const imag = Math.abs(num.imag) < 1e-10 ? 0 : num.imag;
+        
+        if (imag === 0) return real.toFixed(6);
+        if (real === 0) return `${imag.toFixed(6)}i`;
+        
+        const sign = imag >= 0 ? '+' : '';
+        return `${real.toFixed(6)} ${sign} ${imag.toFixed(6)}i`;
+      }
+      
+      return (Math.abs(num) < 1e-10 ? 0 : num).toFixed(6);
+    }
+
+    function formatVector(vec) {
+      // Convert to integer ratios
+      const ratios = vec.map(v => simplifyToInteger(v));
+      
+      // Find common denominator
+      const commonDenom = ratios.reduce((lcm, r) => {
+        const g = gcd(lcm, r.denom);
+        return (lcm * r.denom) / g;
+      }, 1);
+      
+      // Scale all to common denominator
+      const scaled = ratios.map(r => Math.round((r.num * commonDenom) / r.denom));
+      
+      // Find GCD of all numerators to simplify
+      const divisor = scaled.reduce((g, val) => gcd(g, val));
+      
+      if (divisor > 0) {
+        const simplified = scaled.map(s => s / divisor);
+        
+        // Check if all are integers or close to integers
+        const allIntegers = simplified.every(s => Math.abs(s - Math.round(s)) < 1e-6);
+        
+        if (allIntegers) {
+          return simplified.map(s => Math.round(s).toString());
+        }
+      }
+      
+      // Fallback to decimal
+      return vec.map(v => (Math.abs(v) < 1e-10 ? 0 : v).toFixed(6));
+    }
+
+    function calculateEigen() {
+      const matrix = getMatrixValues(currentSize);
+      const resultsDiv = document.getElementById('results');
+      const errorDiv = document.getElementById('errorDisplay');
+      const eigenvaluesDisplay = document.getElementById('eigenvaluesDisplay');
+      const eigenvectorsDisplay = document.getElementById('eigenvectorsDisplay');
+      
+      errorDiv.classList.add('hidden');
+      
+      try {
+        let eigenvalues, eigenvectors;
+        
+        if (currentSize === 2) {
+          eigenvalues = getEigenvalues2x2(matrix);
+          eigenvectors = eigenvalues.map(ev => {
+            if (typeof ev === 'object') return null;
+            return getEigenvector2x2(matrix, ev);
+          });
+        } else {
+          eigenvalues = getEigenvalues3x3(matrix);
+          eigenvectors = eigenvalues.map(ev => getEigenvector3x3(matrix, ev));
+        }
+        
+        eigenvaluesDisplay.innerHTML = eigenvalues.map((ev, i) => `
+          <div class="eigenvalue">
+            <div class="eigenvalue-label">λ${i + 1}:</div>
+            <div class="eigenvalue-value" style="background-color: ${window.elementSdk?.config?.surface_color || defaultConfig.surface_color}; color: ${window.elementSdk?.config?.text_color || defaultConfig.text_color}">
+              ${formatNumber(ev)}
+            </div>
+          </div>
+        `).join('');
+        
+        eigenvectorsDisplay.innerHTML = eigenvectors.map((vec, i) => {
+          if (!vec) {
+            return `
+              <div class="eigenvector">
+                <div class="eigenvector-label">v${i + 1}:</div>
+                <div style="color: ${window.elementSdk?.config?.secondary_action_color || defaultConfig.secondary_action_color}">
+                  Complex eigenvalue - eigenvector not shown
+                </div>
+              </div>
+            `;
+          }
+          
+          const formattedVec = formatVector(vec);
+          
+          return `
+            <div class="eigenvector">
+              <div class="eigenvector-label">v${i + 1}:</div>
+              <div class="vector-display" style="background-color: ${window.elementSdk?.config?.surface_color || defaultConfig.surface_color}; color: ${window.elementSdk?.config?.text_color || defaultConfig.text_color}">
+                ${formattedVec.map(v => `<div>${v}</div>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+        
+        resultsDiv.classList.remove('hidden');
+      } catch (error) {
+        errorDiv.textContent = 'Error calculating eigenvalues/eigenvectors. Please check your matrix values.';
+        errorDiv.classList.remove('hidden');
+        resultsDiv.classList.add('hidden');
+      }
+    }
+
+    document.querySelectorAll('.size-button').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.size-button').forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+        currentSize = parseInt(button.dataset.size);
+        createMatrixInputs(currentSize);
+        document.getElementById('results').classList.add('hidden');
+        document.getElementById('errorDisplay').classList.add('hidden');
+      });
+    });
+
+    document.getElementById('calculateBtn').addEventListener('click', calculateEigen);
+
+    async function onConfigChange(config) {
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      const customFont = config.font_family || defaultConfig.font_family;
+      
+      document.body.style.backgroundColor = bgColor;
+      document.body.style.color = textColor;
+      
+      if (customFont) {
+        document.body.style.fontFamily = `${customFont}, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif`;
+      }
+      
+      document.querySelector('.sidebar').style.backgroundColor = surfaceColor;
+      document.querySelector('.sidebar').style.borderColor = textColor + '20';
+      
+      document.querySelector('.main-content').style.backgroundColor = bgColor;
+      
+      document.getElementById('pageTitle').textContent = config.page_title || defaultConfig.page_title;
+      document.getElementById('pageSubtitle').textContent = config.subtitle || defaultConfig.subtitle;
+      document.getElementById('calculateBtn').textContent = config.calculate_button_text || defaultConfig.calculate_button_text;
+      
+      document.querySelectorAll('.title, .section-title, .result-title').forEach(el => {
+        el.style.color = textColor;
+      });
+      
+      document.querySelectorAll('.subtitle').forEach(el => {
+        el.style.color = textColor;
+      });
+      
+      document.querySelector('.calculate-button').style.backgroundColor = primaryColor;
+      document.querySelector('.calculate-button').style.color = surfaceColor;
+      
+      document.querySelectorAll('.size-button').forEach(btn => {
+        btn.style.borderColor = textColor + '30';
+        btn.style.color = textColor;
+        
+        if (btn.classList.contains('active')) {
+          btn.style.borderColor = primaryColor;
+          btn.style.backgroundColor = primaryColor + '15';
+          btn.style.color = primaryColor;
+        }
+      });
+      
+      document.querySelectorAll('.matrix-input').forEach(input => {
+        input.style.borderColor = textColor + '30';
+        input.style.color = textColor;
+        input.style.backgroundColor = surfaceColor;
+      });
+      
+      document.querySelectorAll('.result-section, .matrix-container').forEach(el => {
+        el.style.borderColor = textColor + '30';
+        el.style.backgroundColor = surfaceColor;
+      });
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["page_title", config.page_title || defaultConfig.page_title],
+          ["subtitle", config.subtitle || defaultConfig.subtitle],
+          ["calculate_button_text", config.calculate_button_text || defaultConfig.calculate_button_text]
+        ])
+      });
+    }
+
+    createMatrixInputs(2);
+    onConfigChange(defaultConfig);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b0f453fc2f547d5',t:'MTc2NjIzNTA4MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
